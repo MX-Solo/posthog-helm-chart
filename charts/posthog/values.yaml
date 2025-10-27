@@ -1431,6 +1431,10 @@ postgresql:
   postgresqlDatabase: posthog
   # -- PostgreSQL database password.
   postgresqlPassword: postgres
+  # -- PostgreSQL image repository.
+  image:
+    repository: bitnamilegacy/postgresql
+    tag: 11.7.0
   persistence:
     # -- Enable persistence using PVC.
     enabled: true
@@ -1560,6 +1564,7 @@ _pgbouncer: &_pgbouncer
     timeoutSeconds: 2
 
   image:
+    registry: docker.bale.sh
     repository: bitnami/pgbouncer
     tag: 1.18.0
     pullPolicy: IfNotPresent
@@ -1608,6 +1613,12 @@ redis:
   fullnameOverride: ""
 
   architecture: standalone
+
+  # -- Redis image repository.
+  image:
+    registry: docker.bale.sh
+    repository: bitnami/redis
+    tag: 6.2.7-debian-10-r0
 
   auth:
     # -- Enable Redis password authentication.
@@ -1667,6 +1678,52 @@ externalSessionRecordingRedis: {}
   # -- External Redis port to use.
   # port: 6379
 
+redis7:
+  # -- Whether to deploy a Redis 7 server for cookieless features. Set this to `false` if you want to reuse the main Redis instance.
+  enabled: true
+
+  nameOverride: "posthog-redis7"
+
+  fullnameOverride: ""
+
+  architecture: standalone
+
+  image:
+    registry: docker.bale.sh
+    repository: redis
+    tag: "7.2-alpine"
+
+  auth:
+    # -- Enable Redis password authentication.
+    enabled: false
+
+    # -- Redis password.
+    #    Defaults to a random 10-character alphanumeric string if not set.
+    password: ""
+
+  master:
+    persistence:
+      # -- Enable data persistence using PVC.
+      enabled: true
+
+      # -- Persistent Volume size.
+      size: 5Gi
+    # -- Array with additional command line flags for Redis master.
+    extraFlags:
+      - "--maxmemory 200mb"
+      - "--maxmemory-policy allkeys-lru"
+
+externalRedis7:
+  # -- External Redis7 host to use.
+  host: ""
+  # -- External Redis7 port to use.
+  port: 6379
+  # -- Password for the external Redis7. Ignored if `externalRedis7.existingSecret` is set.
+  password: ""
+  # -- Name of an existing Kubernetes secret object containing the Redis7 password.
+  existingSecret: ""
+  # -- Name of the key pointing to the password in your Kubernetes secret.
+  existingSecretPasswordKey: ""
 
 ###
 ###
@@ -1680,6 +1737,12 @@ kafka:
   nameOverride: posthog-kafka
 
   fullnameOverride: ""
+
+  # -- Kafka image repository.
+  image:
+    registry: docker.bale.sh
+    repository: bitnami/kafka
+    tag: 2.8.1-debian-10-r99
 
   # -- A size-based retention policy for logs.
   logRetentionBytes: _15_000_000_000
@@ -1702,8 +1765,12 @@ kafka:
 
   externalZookeeper:
     # -- List of external zookeeper servers to use.
+    # NOTE: The service name follows the pattern: {release-name}-{zookeeper.nameOverride}:2181
+    # For example, with release 'posthog-latest' and nameOverride 'posthog-zookeeper', 
+    # the service name would be: posthog-latest-posthog-zookeeper:2181
+    # Adjust this value to match your deployment's actual release name
     servers:
-      - posthog-posthog-zookeeper:2181
+      - posthog-latest-posthog-zookeeper:2181
 
 externalKafka:
   # - External Kafka brokers. Ignored if `kafka.enabled` is set to `true`. Multiple brokers can be provided as array/list.
@@ -1743,6 +1810,11 @@ zookeeper:
 
   # -- Number of ZooKeeper nodes
   replicaCount: 1
+
+  # -- Zookeeper image repository.
+  image:
+    repository: bitnamilegacy/zookeeper
+    tag: 3.7.0
 
   autopurge:
     # -- The time interval (in hours) for which the purge task has to be triggered
@@ -1931,7 +2003,7 @@ clickhouse:
       # -- ClickHouse image repository.
       repository: clickhouse/clickhouse-server
       # -- ClickHouse image tag. Note: PostHog does not support all versions of ClickHouse. Please override the default only if you know what you are doing.
-      tag: "23.9.2.56"
+      tag: "25.6.13.41"
       # -- Image pull policy
       pullPolicy: IfNotPresent
       ## Optionally specify an array of imagePullSecrets.
@@ -2072,6 +2144,12 @@ minio:
   defaultBuckets: "posthog"
   # -- Disable MinIO Web UI
   disableWebUI: true
+
+  # -- MinIO image override - use official minio from docker-compose
+  image:
+    registry: docker.io
+    repository: minio/minio
+    tag: RELEASE.2025-04-22T22-12-26Z
 
   # We are overriding the default service ports as they collide with ClickHouse
   service:
