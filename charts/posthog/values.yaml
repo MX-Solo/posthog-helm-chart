@@ -1434,7 +1434,7 @@ postgresql:
   # -- PostgreSQL image repository.
   image:
     repository: bitnamilegacy/postgresql
-    tag: 11.7.0
+    tag: 17.6.0-debian-12-r2
   persistence:
     # -- Enable persistence using PVC.
     enabled: true
@@ -1566,7 +1566,7 @@ _pgbouncer: &_pgbouncer
   image:
     registry: docker.bale.sh
     repository: bitnami/pgbouncer
-    tag: 1.18.0
+    tag: 1.23.0
     pullPolicy: IfNotPresent
     ## Optionally specify an array of imagePullSecrets.
     ## Secrets must be manually created in the namespace.
@@ -1586,7 +1586,7 @@ _pgbouncer: &_pgbouncer
 
 pgbouncer:
   <<: *_pgbouncer
-
+  
   fqdn: ""
 
 pgbouncerRead:
