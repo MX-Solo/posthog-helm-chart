@@ -5,10 +5,16 @@
   value: {{ template "posthog.clickhouse.fullname" . }}
 - name: CLICKHOUSE_CLUSTER
   value: {{ .Values.clickhouse.cluster | quote }}
+- name: CLICKHOUSE_MIGRATIONS_CLUSTER
+  value: {{ .Values.clickhouse.cluster | quote }}
 - name: CLICKHOUSE_DATABASE
   value: {{ .Values.clickhouse.database | quote }}
 - name: CLICKHOUSE_USER
   value: {{ .Values.clickhouse.user | quote }}
+- name: CLICKHOUSE_SINGLE_SHARD_CLUSTER
+  value: {{ .Values.clickhouse.cluster | quote }}
+- name: CLICKHOUSE_BATCH_EXPORTS_CLUSTER
+  value: {{ .Values.clickhouse.cluster | quote }}
 {{- if .Values.clickhouse.existingSecret }}
 - name: CLICKHOUSE_PASSWORD
   valueFrom:
@@ -28,10 +34,16 @@
   value: {{ required "externalClickhouse.host is required if not clickhouse.enabled" .Values.externalClickhouse.host | quote }}
 - name: CLICKHOUSE_CLUSTER
   value: {{ required "externalClickhouse.cluster is required if not clickhouse.enabled" .Values.externalClickhouse.cluster | quote }}
+- name: CLICKHOUSE_MIGRATIONS_CLUSTER
+  value: {{ required "externalClickhouse.cluster is required if not clickhouse.enabled" .Values.externalClickhouse.cluster | quote }}
 - name: CLICKHOUSE_DATABASE
   value: {{ .Values.externalClickhouse.database | quote }}
 - name: CLICKHOUSE_USER
   value: {{ required "externalClickhouse.user is required if not clickhouse.enabled" .Values.externalClickhouse.user | quote }}
+- name: CLICKHOUSE_SINGLE_SHARD_CLUSTER
+  value: {{ required "externalClickhouse.cluster is required if not clickhouse.enabled" .Values.externalClickhouse.cluster | quote }}
+- name: CLICKHOUSE_BATCH_EXPORTS_CLUSTER
+  value: {{ required "externalClickhouse.cluster is required if not clickhouse.enabled" .Values.externalClickhouse.cluster | quote }}
 {{- if .Values.externalClickhouse.existingSecret }}
 - name: CLICKHOUSE_PASSWORD
   valueFrom:

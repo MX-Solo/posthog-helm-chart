@@ -51,6 +51,14 @@ spec:
           string elements_chain = 8;
         }
 
+      macros.xml: |
+        <clickhouse>
+          <macros>
+            <hostClusterType>online</hostClusterType>
+            <hostClusterRole>data</hostClusterRole>
+          </macros>
+        </clickhouse>
+
     zookeeper:
       nodes:
       {{- if .Values.clickhouse.externalZookeeper }}

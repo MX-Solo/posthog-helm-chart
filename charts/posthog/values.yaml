@@ -2107,7 +2107,7 @@ hooks:
   affinity: {}
   migrate:
     # -- Env variables for migate hooks
-    env: []
+    env:
     # -- Hook job resource limits/requests
     resources: {}
 
