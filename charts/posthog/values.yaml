@@ -1,5 +1,5 @@
 # -- Cloud service being deployed on (example: `aws`, `azure`, `do`, `gcp`, `other`).
-cloud:
+cloud: other
 
 # -- Notification email for notifications to be sent to from the PostHog stack
 notificationEmail:
@@ -12,13 +12,13 @@ image:
   # -- PostHog image repository to use.
   repository: posthog/posthog
   # -- PostHog image SHA to use (example: `sha256:20af35fca6756d689d6705911a49dd6f2f6631e001ad43377b605cfc7c133eb4`).
-  sha:
+  sha: sha256:9f8ea7c88c4ecfc596cc82986c616cae98f1b256cab8fe965a6f6b410f010416
   # -- PostHog image tag to use (example: `release-1.43.0`).
   tag:
   # -- PostHog default image. Do not overwrite, use `image.sha` or `image.tag` instead.
   default: ":latest"
   # -- PostHog image pull policy.
-  pullPolicy: Always
+  pullPolicy: IfNotPresent
   ## Optionally specify an array of imagePullSecrets.
   ## Secrets must be manually created in the namespace.
   ## ref: https://kubernetes.io/docs/tasks/configure-pod-container/pull-image-private-registry/
