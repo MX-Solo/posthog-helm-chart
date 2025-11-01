@@ -17,6 +17,37 @@ spec:
       {{ .Values.clickhouse.backup.backup_user }}/networks/ip: "0.0.0.0/0"
       {{ template "clickhouse.backupPasswordValue" . }}
       {{- end}}
+      admin/networks/ip:
+        {{- range $.Values.clickhouse.allowedNetworkIps }}
+        - {{ . | quote }}
+        {{- end }}
+      {{- if .Values.clickhouse.existingSecret }}
+      admin/k8s_secret_password: {{ .Values.clickhouse.existingSecret }}/{{ required "The existingSecretPasswordKey needs to be set when using an existingSecret" .Values.clickhouse.existingSecretPasswordKey }}
+      {{- else }}
+      admin/password: {{ .Values.clickhouse.password }}
+      {{- end }}
+      admin/profile: default
+      admin/quota: default
+      admin/access_management: 1
+      # Configure default user WITHOUT access_management to have full privileges
+      # This allows default user to grant permissions even when access_management is enabled for admin
+      # The default user is needed because with access_management enabled, no user can grant permissions
+      # unless they already have them WITH GRANT OPTION
+      default/networks/ip:
+        - "::/0"
+      default/profile: default
+      default/quota: default
+      # Explicitly disable access_management for default user so it keeps full privileges
+      # This is critical - default user must NOT have access_management to be able to grant permissions
+      default/access_management: 0
+      # Create a superuser that can grant permissions
+      # This user will NOT have access_management enabled, so it has full privileges
+      superuser/networks/ip:
+        - "::/0"
+      superuser/password: {{ .Values.clickhouse.password }}
+      superuser/profile: default
+      superuser/quota: default
+      # superuser does NOT have access_management, so it can grant permissions
       {{- if .Values.clickhouse.additionalUsersConfig }}
       {{- .Values.clickhouse.additionalUsersConfig | toYaml | nindent 6 }}
       {{- end}}
@@ -58,6 +89,26 @@ spec:
             <hostClusterRole>data</hostClusterRole>
           </macros>
         </clickhouse>
+
+      named_collections.xml: |
+        <clickhouse>
+          <named_collections>
+            <msk_cluster>
+              <bootstrap>
+                <servers>{{ include "posthog.kafka.brokers" . }}</servers>
+              </bootstrap>
+              <security>
+                {{- if and (not .Values.kafka.enabled) .Values.externalKafka.tls }}
+                <protocol>SSL</protocol>
+                {{- else }}
+                <protocol>PLAINTEXT</protocol>
+                {{- end }}
+              </security>
+            </msk_cluster>
+          </named_collections>
+        </clickhouse>
+
+
 
     zookeeper:
       nodes:

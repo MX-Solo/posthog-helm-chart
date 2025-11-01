@@ -61,6 +61,107 @@ spec:
           - |
             set -e
             python manage.py notify_helm_install || true
+            # Grant named collection access before migrations
+            # Use admin credentials from environment variables
+            python -c "
+            from clickhouse_driver import Client
+            import os
+            import sys
+            import time
+            
+            target_user = os.getenv('CLICKHOUSE_USER', 'admin')
+            host = os.getenv('CLICKHOUSE_HOST', 'clickhouse')
+            port = 9000
+            secure = os.getenv('CLICKHOUSE_SECURE', 'false').lower() == 'true'
+            verify = os.getenv('CLICKHOUSE_VERIFY', 'true').lower() == 'true'
+            admin_password = os.getenv('CLICKHOUSE_PASSWORD', '')
+            
+            print(f'Connecting to ClickHouse at {host}:{port}')
+            print(f'CLICKHOUSE_USER env: {target_user}')
+            print('Will try default user first (has full privileges without access_management), then admin')
+            
+            # Wait for ClickHouse to be ready
+            # Use 'default' user first - it should have full privileges (access_management NOT enabled)
+            # Then fall back to admin if needed
+            max_retries = 30
+            grant_client = None
+            
+            # Try to connect with users that have full privileges (no access_management)
+            # Order matters: superuser > default > admin
+            users_to_try = [
+                ('superuser', admin_password),  # superuser created without access_management
+                ('default', ''),  # default user should have full privileges (access_management: 0)
+                ('admin', admin_password),  # fall back to admin user
+            ]
+            
+            for user, password in users_to_try:
+                for i in range(max_retries):
+                    try:
+                        test_client = Client(
+                            host=host,
+                            port=port,
+                            user=user,
+                            password=password,
+                            secure=secure,
+                            verify=verify,
+                            connect_timeout=5
+                        )
+                        # Test connection
+                        test_client.execute('SELECT 1')
+                        print(f'Successfully connected to ClickHouse as {user}')
+                        grant_client = test_client
+                        break
+                    except Exception as e:
+                        if i == max_retries - 1:
+                            print(f'Failed to connect as {user} after {max_retries} attempts: {e}')
+                            break
+                        time.sleep(2)
+                        continue
+                if grant_client:
+                    break
+            
+            if not grant_client:
+                print('Error: Could not connect to ClickHouse with any user')
+                sys.exit(1)
+            
+            # Now grant permissions using the user that has full privileges
+            grant_success = False
+            try:
+                # Grant to admin (the user that migrations actually use)
+                try:
+                    grant_client.execute('GRANT NAMED COLLECTION ON msk_cluster TO admin WITH GRANT OPTION')
+                    print('Successfully granted named collection access to admin WITH GRANT OPTION')
+                    grant_success = True
+                except Exception as e:
+                    error_msg = str(e).lower()
+                    if 'already granted' in error_msg or 'already has' in error_msg:
+                        print('Info: Named collection access already granted to admin')
+                        grant_success = True
+                    elif 'does not exist' in error_msg:
+                        print('Warning: Named collection msk_cluster does not exist yet')
+                        print('This may be OK if Kafka is not configured')
+                    else:
+                        print(f'Warning: Could not grant to admin: {e}')
+                
+                # Also grant to CLICKHOUSE_USER if it's different from admin
+                if target_user != 'admin' and grant_success:
+                    try:
+                        grant_client.execute(f'GRANT NAMED COLLECTION ON msk_cluster TO {target_user} WITH GRANT OPTION')
+                        print(f'Successfully granted named collection access to {target_user} WITH GRANT OPTION')
+                    except Exception as e2:
+                        error_msg2 = str(e2).lower()
+                        if 'already granted' in error_msg2 or 'already has' in error_msg2:
+                            print(f'Info: Named collection access already granted to {target_user}')
+                        else:
+                            print(f'Info: Could not grant to {target_user}: {e2}')
+            except Exception as e:
+                print(f'Error granting permissions: {e}')
+            
+            if not grant_success:
+                print('Warning: Could not grant named collection access.')
+                print('If migrations fail with permission errors, grant access manually:')
+                print('  GRANT NAMED COLLECTION ON msk_cluster TO admin WITH GRANT OPTION;')
+            " || true
             ./bin/migrate
 
         env:
