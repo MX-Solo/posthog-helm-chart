@@ -1947,8 +1947,9 @@ clickhouse:
   ## For the full list of settings, see:
   ## - https://clickhouse.com/docs/en/operations/settings/settings-profiles/
   ## - https://clickhouse.com/docs/en/operations/settings/settings/
-  profiles: {}
-
+  profiles:
+    default:
+      named_collections_grant: "msk_cluster"
   ## -- Default user profile configuration for Clickhouse. !!! Please DO NOT override this !!!
   defaultProfiles:
     default/allow_experimental_window_functions: "1"

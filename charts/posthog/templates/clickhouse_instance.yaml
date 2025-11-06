@@ -19,7 +19,7 @@ spec:
       {{- end}}
       {{- if .Values.clickhouse.additionalUsersConfig }}
       {{- .Values.clickhouse.additionalUsersConfig | toYaml | nindent 6 }}
-      {{- end
+      {{- end}}
     profiles:
       {{- merge dict .Values.clickhouse.profiles .Values.clickhouse.defaultProfiles | toYaml | nindent 6 }}
 
