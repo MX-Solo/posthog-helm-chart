@@ -1904,9 +1904,9 @@ clickhouse:
   #     memory: 16Gi
   securityContext:
     enabled: true
-    runAsUser: 101
-    runAsGroup: 101
-    fsGroup: 101
+    runAsUser: 0
+    runAsGroup: 0
+    fsGroup: 0
 
   # -- Kubernetes Service type.
   serviceType: ClusterIP
@@ -1947,10 +1947,8 @@ clickhouse:
   ## For the full list of settings, see:
   ## - https://clickhouse.com/docs/en/operations/settings/settings-profiles/
   ## - https://clickhouse.com/docs/en/operations/settings/settings/
-  profiles:
-    default:
-      named_collections_grant: "msk_cluster"
-  ## -- Default user profile configuration for Clickhouse. !!! Please DO NOT override this !!!
+  profiles: {}
+    ## -- Default user profile configuration for Clickhouse. !!! Please DO NOT override this !!!
   defaultProfiles:
     default/allow_experimental_window_functions: "1"
     default/allow_nondeterministic_mutations: "1"
@@ -1984,7 +1982,6 @@ clickhouse:
   ## the users.xml configuration. See
   ## https://github.com/Altinity/clickhouse-operator for details.
   additionalUsersConfig:
-
   ## -- ClickHouse pod(s) annotation.
   podAnnotations:
     # Uncomment those lines if you want Prometheus server to scrape ClickHouse pods metrics.

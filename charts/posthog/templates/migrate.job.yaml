@@ -61,7 +61,44 @@ spec:
           - |
             set -e
             python manage.py notify_helm_install || true
-            ./bin/migrate
+            # Run rust migrations first if they exist (same as bin/migrate)
+            if [ -d "/code/rust/bin" ]; then
+              bash /code/rust/bin/migrate-cyclotron
+              bash /code/rust/bin/migrate-persons
+              bash /code/rust/bin/migrate-behavioral-cohorts
+            fi
+            # Run Django migrations first (some ClickHouse migrations depend on PostgreSQL tables)
+            # In docker-compose, ClickHouse migrations run in background while Django migrations run in foreground
+            python manage.py migrate
+            # Ensure system.crash_log table exists before ClickHouse migrations
+            # ClickHouse should create it from config, but we create it manually if it doesn't exist
+            # Use clickhouse-driver directly to avoid Django model imports
+            python -c "
+            import os
+            from clickhouse_driver import Client
+            host = os.environ.get('CLICKHOUSE_HOST', 'localhost')
+            # Default port is 9000 for native protocol, 8123 for HTTP
+            # We use native protocol (9000) as that's what clickhouse-driver uses
+            port = int(os.environ.get('CLICKHOUSE_PORT', '9000'))
+            user = os.environ.get('CLICKHOUSE_USER', 'default')
+            password = os.environ.get('CLICKHOUSE_PASSWORD', '')
+            database = os.environ.get('CLICKHOUSE_DATABASE', 'default')
+            secure = os.environ.get('CLICKHOUSE_SECURE', 'false').lower() == 'true'
+            client = Client(host=host, port=port, user=user, password=password, database=database, secure=secure)
+            try:
+                client.execute('SELECT 1 FROM system.crash_log LIMIT 1')
+            except Exception:
+                # Table doesn't exist, create it with minimal schema
+                # ClickHouse will use the actual schema from config.xml when it writes to it
+                client.execute('CREATE TABLE IF NOT EXISTS system.crash_log (event_date Date, hostname String) ENGINE = Log')
+            "
+            # Run ClickHouse migrations (in docker-compose these run in background,
+            # but in Helm we run them sequentially to ensure they complete before async migrations)
+            python manage.py migrate_clickhouse
+            python manage.py sync_replicated_schema
+            # Run async migrations (these may query ClickHouse, so they need ClickHouse migrations to complete first)
+            python manage.py run_async_migrations --complete-noop-migrations
+            python manage.py run_async_migrations --check
 
         env:
         # Kafka env variables
