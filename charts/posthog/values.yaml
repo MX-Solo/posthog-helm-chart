@@ -1617,8 +1617,8 @@ redis:
   # -- Redis image repository.
   image:
     registry: docker.io
-    repository: bitnami/redis
-    tag: 6.2.7-debian-10-r0
+    repository: bitnamilegacy/redis
+    tag: 6.2.7-debian-11-r50
 
   auth:
     # -- Enable Redis password authentication.
@@ -1741,8 +1741,8 @@ kafka:
   # -- Kafka image repository.
   image:
     registry: docker.io
-    repository: bitnami/kafka
-    tag: 2.8.1-debian-10-r99
+    repository: bitnamilegacy/kafka
+    tag: 2.8.1-debian-11-r7
 
   # -- A size-based retention policy for logs.
   logRetentionBytes: _15_000_000_000
