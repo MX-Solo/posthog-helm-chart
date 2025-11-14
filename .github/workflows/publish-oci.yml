@@ -99,8 +99,11 @@ jobs:
           CHART_VERSION=$(basename "$CHART_FILE" .tgz | sed 's/posthog-//')
           echo "Pushing chart: $CHART_FILE"
           echo "Chart version from file: $CHART_VERSION"
-          # Helm automatically appends chart name from Chart.yaml, so we only need registry/owner
-          OCI_REF="oci://${{ steps.oci.outputs.registry }}/${{ github.repository_owner }}"
+          
+          OWNER_LOWER=$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')
+          
+          OCI_REF="oci://${{ steps.oci.outputs.registry }}/${OWNER_LOWER}"
+
           echo "Target: $OCI_REF"
           helm push "$CHART_FILE" "$OCI_REF"
 
