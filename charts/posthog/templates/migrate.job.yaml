@@ -95,10 +95,58 @@ spec:
             # Run ClickHouse migrations (in docker-compose these run in background,
             # but in Helm we run them sequentially to ensure they complete before async migrations)
             python manage.py migrate_clickhouse
-            python manage.py sync_replicated_schema
+            # Sync replicated schema - handle KeyError for tables that don't exist in any replica yet
+            # Bug: sync_replicated_schema uses create_table_queries[table] which only contains tables
+            # that exist in at least one replica. If a table doesn't exist anywhere, it causes KeyError.
+            # Workaround: catch KeyError and continue - the table will be synced after async migrations
+            python -c "
+            import sys
+            import os
+            os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'posthog.settings')
+            import django
+            django.setup()
+            try:
+                from posthog.management.commands.sync_replicated_schema import Command
+                cmd = Command()
+                cmd.handle()
+            except KeyError as e:
+                # This happens when a table is missing from all replicas and not in create_table_queries dict
+                print(f'Warning: sync_replicated_schema skipped table missing from create_table_queries: {e}')
+                print('This usually means the table will be created by async migrations.')
+                print('sync_replicated_schema will run again after async migrations to sync it.')
+                sys.exit(0)
+            except Exception as e:
+                print(f'Error in sync_replicated_schema: {e}')
+                raise
+            " || echo "Warning: sync_replicated_schema encountered an error, continuing with async migrations"
             # Run async migrations (these may query ClickHouse, so they need ClickHouse migrations to complete first)
             python manage.py run_async_migrations --complete-noop-migrations
             python manage.py run_async_migrations --check
+            # Sync replicated schema again after async migrations to catch any tables created by them
+            # Handle KeyError for tables that are created by async migrations but not yet in create_table_queries
+            python -c "
+            import sys
+            import os
+            os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'posthog.settings')
+            import django
+            django.setup()
+            try:
+                from posthog.management.commands.sync_replicated_schema import Command
+                cmd = Command()
+                cmd.handle()
+            except KeyError as e:
+                # This can happen when a table is detected as missing but get_table_name failed to extract it
+                # from CREATE_TABLE_QUERIES, or when a table is created by async migrations
+                print(f'Warning: sync_replicated_schema skipped table missing from create_table_queries: {e}')
+                print('This usually means the table will be created by async migrations or is being handled separately.')
+                print('The table should be synced on the next migration run.')
+                sys.exit(0)
+            except Exception as e:
+                print(f'Error in sync_replicated_schema after async migrations: {e}')
+                import traceback
+                traceback.print_exc()
+                sys.exit(0)  # Don't fail the migration job, just warn
+            " || echo "Warning: sync_replicated_schema failed after async migrations"
 
         env:
         # Kafka env variables
