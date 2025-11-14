@@ -1564,7 +1564,7 @@ _pgbouncer: &_pgbouncer
     timeoutSeconds: 2
 
   image:
-    registry: docker.bale.sh
+    registry: docker.io
     repository: bitnami/pgbouncer
     tag: 1.23.0
     pullPolicy: IfNotPresent
@@ -1616,7 +1616,7 @@ redis:
 
   # -- Redis image repository.
   image:
-    registry: docker.bale.sh
+    registry: docker.io
     repository: bitnami/redis
     tag: 6.2.7-debian-10-r0
 
@@ -1689,7 +1689,7 @@ redis7:
   architecture: standalone
 
   image:
-    registry: docker.bale.sh
+    registry: docker.io
     repository: redis
     tag: "7.2-alpine"
 
@@ -1740,7 +1740,7 @@ kafka:
 
   # -- Kafka image repository.
   image:
-    registry: docker.bale.sh
+    registry: docker.io
     repository: bitnami/kafka
     tag: 2.8.1-debian-10-r99
 
